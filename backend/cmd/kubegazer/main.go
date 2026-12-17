@@ -2,20 +2,21 @@
 //
 // Author: Tariq Scott
 // Date: 2026-07-27
-// Description: Kubegazer is a lighweight Kuberenetes cluster visualization tool.
+// Description: Kubegazer is a lightweight Kubernetes cluster visualization tool.
 // This main package handles process initialization, OS signal trapping for graceful
 // shutdown, client setup, and HTTP server lifecycle management.
 
 package main
 
 import (
-	"context"   // Manages lifespans, timeouts, and cancellation signals across functions
-	"log"       // Prints structured text, info messages, and errors to the console
-	"os"        // Interacts with the Host OS (files, environment variables, arguments)
-	"os/signal" // Captures physical hardware/OS signals (like pressing Ctrl+C)
-	"syscall"   // Provides low-level Linux/Unix system signal codes (like SIGTERM)
-	// Handles durations, clocks, timers, and shutdown grace-periods
-	// TODO: replace with actual pacakge paths when i create them
+	"context"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/tariqsco/kubegazer/backend/pkg/api"
+	"github.com/tariqsco/kubegazer/backend/pkg/k8s"
 )
 
 func main() {
@@ -24,16 +25,23 @@ func main() {
 
 	log.Println("👁️ KubeGazer starting up...")
 
-	// TODO: Load Kubeconfig and initialize Go client-go set
-	// cfg, err := k8s.LoadKubeConfig()
-	// clientset, err := k8s.NewClientset(cfg)
+	cfg, err := k8s.LoadKubeConfig()
+	if err != nil {
+		log.Fatalf("load kubeconfig: %v", err)
+	}
 
-	// TODO: Initialize HTTP API server with router and handlers
-	// srv := api.NewServer(clientset)
-	// if err := srv.Run(ctx, ":8080"); err != nil {
-	// 	log.Fatalf("Server forced to shutdown: %v", err)
-	// }
+	clientset, err := k8s.NewClientset(cfg)
+	if err != nil {
+		log.Fatalf("create clientset: %v", err)
+	}
 
-	<-ctx.Done()
+	// Run blocks until ctx is cancelled (Ctrl-C / SIGTERM) and then
+	// shuts the HTTP server down gracefully, so there is no separate
+	// wait on ctx.Done() here.
+	srv := api.NewServer(clientset)
+	if err := srv.Run(ctx, ":8080"); err != nil {
+		log.Fatalf("server: %v", err)
+	}
+
 	log.Println("👁️ KubeGazer shutting down...")
 }

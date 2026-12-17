@@ -3,8 +3,8 @@
  * Author: Tariq Scott
  * Date: July 26, 2026
  * Description: Initializes and manages the Kubernetes client configuration
- *              for KubeGazer. Handles out-of-cluster kubeconfig loading with
- *              fallback to in-cluster service account configuration.
+ *              for KubeGazer. Handles out-of-cluster kubeconfig loading.
+ *              In-cluster service account configuration is not supported yet.
  */
 
 package k8s
