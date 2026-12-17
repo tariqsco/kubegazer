@@ -19,12 +19,12 @@ import (
 )
 
 type NodeSummary struct {
-	Name             string
-	IsReady          bool
-	KubeletVersion   string
-	OSImage          string
-	CPUCapacityMilli int64 // e.g., 4000 = 4 cores
-	MemCapacityBytes int64 // e.g., 8589934592 bytes
+	Name             string `json:"name"`
+	IsReady          bool   `json:"isReady"`
+	KubeletVersion   string `json:"kubeletVersion"`
+	OSImage          string `json:"osImage"`
+	CPUCapacityMilli int64  `json:"cpuCapacityMilli"` // e.g., 4000 = 4 cores
+	MemCapacityBytes int64  `json:"memCapacityBytes"` // e.g., 8589934592 bytes
 }
 
 // ListNodes lists all nodes in the cluster and returns a slice of NodeSummary
