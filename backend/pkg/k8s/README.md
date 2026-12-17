@@ -63,6 +63,17 @@ Kubernetes API
 - `toPodSummary(pod)` does the per-pod translation, including the status,
   restart total, and image list described below.
 
+### logs.go: pod logs
+
+- `GetPodLogs(ctx, clientset, namespace, name, opts) (string, error)`
+  Returns one pod's logs as plain text. `LogOptions` exposes container,
+  tail lines, previous-instance, and timestamps without leaking
+  `corev1.PodLogOptions` above this package. Tail lines default to 500
+  and are capped at 10000, so a chatty pod cannot make the API ship
+  gigabytes by default. `Previous` is the flag that matters for a
+  CrashLoopBackOff pod: it reads the previous terminated instance, which
+  is where the crash output lives.
+
 ## The DTOs
 
 ### NodeSummary
@@ -150,7 +161,6 @@ pods, err := k8s.ListPods(ctx, clientset, "") // "" means all namespaces
 
 ## Not here yet
 
-- Pod logs. There is no wrapper around `Pods(ns).GetLogs(...)` yet.
 - Events, deployments, or any resource other than nodes and pods.
 - In-cluster configuration and the RBAC that would come with it.
 - Any form of caching between calls.

@@ -13,7 +13,7 @@ Pod status surfaces the container waiting reason (CrashLoopBackOff,
 ImagePullBackOff, ContainerCreating, ...) instead of the bare pod phase,
 so a crashing pod says why it is crashing.
 
-Not built yet: the browser UI, pod logs, in-cluster deployment
+Not built yet: the browser UI, in-cluster deployment
 (Dockerfile / Helm). Those are tracked in the open issues.
 
 ## Architecture
@@ -62,6 +62,7 @@ Then:
 curl localhost:8080/api/v1/nodes
 curl localhost:8080/api/v1/pods
 curl "localhost:8080/api/v1/pods?namespace=kube-system"
+curl "localhost:8080/api/v1/pods/kube-system/<pod-name>/logs?tailLines=100"
 ```
 
 ## API
@@ -71,6 +72,7 @@ curl "localhost:8080/api/v1/pods?namespace=kube-system"
 | `GET /api/v1/nodes` | All nodes: readiness, kubelet version, OS image, CPU/memory capacity |
 | `GET /api/v1/pods` | All pods across all namespaces: status, restarts, images, node, age |
 | `GET /api/v1/pods?namespace=<ns>` | Pods in one namespace |
+| `GET /api/v1/pods/{namespace}/{name}/logs` | Pod logs as plain text. Query: `container`, `tailLines` (default 500, max 10000), `previous`, `timestamps` |
 
 Example pod summary:
 
@@ -98,7 +100,6 @@ make vet
 
 ## Roadmap
 
-- Pod logs endpoint (`GET /api/v1/pods/{namespace}/{name}/logs`)
 - Browser UI served by the same binary
 - Dockerfile + Helm chart for running in-cluster on kind
 - Informer-backed cache replacing per-request list calls
