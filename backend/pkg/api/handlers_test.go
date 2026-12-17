@@ -1,0 +1,105 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes/fake"
+
+	"github.com/tariqsco/kubegazer/backend/pkg/k8s"
+)
+
+func testServer() *Server {
+	node := &corev1.Node{
+		ObjectMeta: metav1.ObjectMeta{Name: "node-1"},
+		Status: corev1.NodeStatus{
+			Capacity: corev1.ResourceList{
+				corev1.ResourceCPU:    resource.MustParse("4"),
+				corev1.ResourceMemory: resource.MustParse("8Gi"),
+			},
+			Conditions: []corev1.NodeCondition{
+				{Type: corev1.NodeReady, Status: corev1.ConditionTrue},
+			},
+			NodeInfo: corev1.NodeSystemInfo{KubeletVersion: "v1.36.0", OSImage: "Debian 13"},
+		},
+	}
+	billing := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{Name: "billing-abc", Namespace: "prod"},
+		Spec:       corev1.PodSpec{NodeName: "node-1"},
+		Status: corev1.PodStatus{
+			Phase: corev1.PodRunning,
+			ContainerStatuses: []corev1.ContainerStatus{
+				{
+					Image:        "billing:1.4",
+					RestartCount: 7,
+					State: corev1.ContainerState{
+						Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"},
+					},
+				},
+			},
+		},
+	}
+	dns := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{Name: "coredns-xyz", Namespace: "kube-system"},
+		Status:     corev1.PodStatus{Phase: corev1.PodRunning},
+	}
+	return NewServer(fake.NewSimpleClientset(node, billing, dns))
+}
+
+func get(t *testing.T, s *Server, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	rec := httptest.NewRecorder()
+	s.mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET %s = %d, body: %s", path, rec.Code, rec.Body.String())
+	}
+	return rec
+}
+
+func TestHandleListNodes(t *testing.T) {
+	rec := get(t, testServer(), "/api/v1/nodes")
+
+	var nodes []k8s.NodeSummary
+	if err := json.Unmarshal(rec.Body.Bytes(), &nodes); err != nil {
+		t.Fatalf("decode nodes: %v", err)
+	}
+	if len(nodes) != 1 {
+		t.Fatalf("got %d nodes, want 1", len(nodes))
+	}
+	if !nodes[0].IsReady || nodes[0].CPUCapacityMilli != 4000 {
+		t.Errorf("unexpected node summary: %+v", nodes[0])
+	}
+}
+
+func TestHandleListPodsAllNamespaces(t *testing.T) {
+	rec := get(t, testServer(), "/api/v1/pods")
+
+	var pods []k8s.PodSummary
+	if err := json.Unmarshal(rec.Body.Bytes(), &pods); err != nil {
+		t.Fatalf("decode pods: %v", err)
+	}
+	if len(pods) != 2 {
+		t.Fatalf("got %d pods, want 2", len(pods))
+	}
+}
+
+func TestHandleListPodsNamespaceFilter(t *testing.T) {
+	rec := get(t, testServer(), "/api/v1/pods?namespace=prod")
+
+	var pods []k8s.PodSummary
+	if err := json.Unmarshal(rec.Body.Bytes(), &pods); err != nil {
+		t.Fatalf("decode pods: %v", err)
+	}
+	if len(pods) != 1 {
+		t.Fatalf("got %d pods, want 1", len(pods))
+	}
+	if pods[0].Status != "CrashLoopBackOff" {
+		t.Errorf("Status = %q, want CrashLoopBackOff", pods[0].Status)
+	}
+}
