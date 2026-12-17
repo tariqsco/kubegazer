@@ -1,4 +1,4 @@
-module github.com/tariqsco/kubegazer/backend
+module github.com/tariqsco/kubegazer
 
 go 1.26.5
 
