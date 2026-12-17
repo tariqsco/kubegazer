@@ -34,6 +34,7 @@ func NewServer(clientset kubernetes.Interface) *Server {
 func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/v1/nodes", s.handleListNodes)
 	s.mux.HandleFunc("GET /api/v1/pods", s.handleListPods)
+	s.mux.HandleFunc("GET /api/v1/pods/{namespace}/{name}/logs", s.handlePodLogs)
 }
 
 func (s *Server) Run(ctx context.Context, addr string) error {

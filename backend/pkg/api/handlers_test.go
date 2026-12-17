@@ -103,3 +103,38 @@ func TestHandleListPodsNamespaceFilter(t *testing.T) {
 		t.Errorf("Status = %q, want CrashLoopBackOff", pods[0].Status)
 	}
 }
+
+func TestHandlePodLogs(t *testing.T) {
+	s := testServer()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/pods/prod/billing-abc/logs?tailLines=100&previous=true", nil)
+	rec := httptest.NewRecorder()
+	s.mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET logs = %d, body: %s", rec.Code, rec.Body.String())
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/plain; charset=utf-8" {
+		t.Errorf("Content-Type = %q, want text/plain", ct)
+	}
+	// The fake clientset's pods/log subresource returns canned output.
+	if rec.Body.String() != "fake logs" {
+		t.Errorf("body = %q, want fake logs", rec.Body.String())
+	}
+}
+
+func TestHandlePodLogsBadParams(t *testing.T) {
+	s := testServer()
+	for _, path := range []string{
+		"/api/v1/pods/prod/billing-abc/logs?tailLines=abc",
+		"/api/v1/pods/prod/billing-abc/logs?tailLines=-5",
+		"/api/v1/pods/prod/billing-abc/logs?previous=maybe",
+		"/api/v1/pods/prod/billing-abc/logs?timestamps=1x",
+	} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		s.mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("GET %s = %d, want 400", path, rec.Code)
+		}
+	}
+}
