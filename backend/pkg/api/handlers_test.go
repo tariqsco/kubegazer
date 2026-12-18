@@ -138,3 +138,10 @@ func TestHandlePodLogsBadParams(t *testing.T) {
 		}
 	}
 }
+
+func TestHandleHealthz(t *testing.T) {
+	rec := get(t, testServer(), "/healthz")
+	if rec.Body.String() != `{"status":"ok"}` {
+		t.Errorf("body = %q, want status ok", rec.Body.String())
+	}
+}

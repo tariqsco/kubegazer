@@ -106,3 +106,11 @@ func parseLogOptions(r *http.Request) (k8s.LogOptions, error) {
 	}
 	return opts, nil
 }
+
+// handleHealthz serves GET /healthz for Kubernetes liveness/readiness
+// probes. It deliberately does not call the cluster API: a probe should
+// answer "is this process up", not "is the cluster reachable", otherwise
+// a cluster blip restarts every KubeGazer pod at once.
+func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
