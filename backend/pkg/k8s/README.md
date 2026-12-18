@@ -32,11 +32,11 @@ Kubernetes API
 ### client.go: connecting to the cluster
 
 - `LoadKubeConfig() (*rest.Config, error)`
-  Loads kubeconfig using the default loading rules: `$KUBECONFIG` if set,
-  otherwise `~/.kube/config`, with contexts merged the usual way.
-  This is an out-of-cluster connection only. There is no
-  `rest.InClusterConfig()` path yet, so KubeGazer currently runs as a local
-  process pointed at a cluster, not as a pod inside one.
+  Resolves credentials for either deployment mode. It tries in-cluster
+  config first (service account token, the Helm/kind deployment path) and
+  falls back to kubeconfig loading with the default loading rules
+  (`$KUBECONFIG` if set, otherwise `~/.kube/config`, contexts merged the
+  usual way) for local development. Same binary, both places.
 
   It also raises the client rate limit to QPS 50 / Burst 100 on the returned
   config. The client-go defaults (5/10) throttle quickly once several list
@@ -162,5 +162,4 @@ pods, err := k8s.ListPods(ctx, clientset, "") // "" means all namespaces
 ## Not here yet
 
 - Events, deployments, or any resource other than nodes and pods.
-- In-cluster configuration and the RBAC that would come with it.
 - Any form of caching between calls.

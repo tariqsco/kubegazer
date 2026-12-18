@@ -7,14 +7,14 @@ metrics infrastructure, no third-party agents in the cluster.
 
 ## Status
 
-The backend vertical slice works end to end: the binary loads your
-kubeconfig, connects to the cluster, and serves node and pod summaries.
+The backend works end to end: the binary connects to the cluster
+(kubeconfig locally, service account in-cluster) and serves node and
+pod summaries and pod logs.
 Pod status surfaces the container waiting reason (CrashLoopBackOff,
 ImagePullBackOff, ContainerCreating, ...) instead of the bare pod phase,
 so a crashing pod says why it is crashing.
 
-Not built yet: the browser UI, in-cluster deployment
-(Dockerfile / Helm). Those are tracked in the open issues.
+Not built yet: the browser UI.
 
 ## Architecture
 
@@ -42,9 +42,10 @@ Design notes:
   An informer cache is a planned v0.2 refactor, not missing code.
 - **Stdlib HTTP.** `net/http` with the Go 1.22+ `ServeMux` method patterns,
   graceful shutdown on SIGINT/SIGTERM. No web framework.
-- **Out-of-cluster for now.** KubeGazer runs as a local process pointed at
-  a cluster through your kubeconfig. In-cluster config and RBAC come with
-  the Helm work.
+- **Both deployment modes, one binary.** In a cluster it uses its service
+  account (in-cluster config); on a laptop it falls back to your
+  kubeconfig. The Helm chart grants read-only cluster access: get/list on
+  nodes and pods, get on pods/log, nothing else.
 
 ## Running it
 
@@ -69,6 +70,7 @@ curl "localhost:8080/api/v1/pods/kube-system/<pod-name>/logs?tailLines=100"
 
 | Endpoint | Description |
 | --- | --- |
+| `GET /healthz` | Liveness/readiness probe target |
 | `GET /api/v1/nodes` | All nodes: readiness, kubelet version, OS image, CPU/memory capacity |
 | `GET /api/v1/pods` | All pods across all namespaces: status, restarts, images, node, age |
 | `GET /api/v1/pods?namespace=<ns>` | Pods in one namespace |
@@ -90,6 +92,20 @@ Example pod summary:
 
 `age` is a Go `time.Duration`, so it is nanoseconds on the wire.
 
+## Deploying to kind
+
+```bash
+kind create cluster
+make kind-deploy   # docker build + kind load + helm upgrade --install
+kubectl port-forward -n kubegazer svc/kubegazer 8080:8080
+curl localhost:8080/api/v1/pods
+```
+
+The image is a static binary on a distroless nonroot base. The chart
+lives in [deploy/helm/kubegazer](deploy/helm/kubegazer) and defaults to
+the locally built `kubegazer:latest` image with `IfNotPresent` pull
+policy, which is what `kind load` needs.
+
 ## Development
 
 ```bash
@@ -101,5 +117,4 @@ make vet
 ## Roadmap
 
 - Browser UI served by the same binary
-- Dockerfile + Helm chart for running in-cluster on kind
 - Informer-backed cache replacing per-request list calls
