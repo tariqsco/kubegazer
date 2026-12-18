@@ -1,0 +1,47 @@
+# Default values for the kubegazer chart.
+# The defaults are tuned for a local kind cluster: build the image,
+# `kind load docker-image kubegazer:latest`, then `helm install`.
+
+replicaCount: 1
+
+image:
+  repository: kubegazer
+  tag: latest
+  # IfNotPresent so a kind-loaded local image is used as-is instead of
+  # the cluster trying to pull kubegazer:latest from a registry.
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+
+serviceAccount:
+  create: true
+  name: ""
+
+# KubeGazer reads nodes and pods cluster-wide, so its permissions are a
+# ClusterRole. They are read-only: get/list on nodes and pods, get on
+# pods/log. Nothing in the chart grants write access to the cluster.
+rbac:
+  create: true
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL

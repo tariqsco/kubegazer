@@ -1,0 +1,18 @@
+{{- if .Values.rbac.create }}
+# Cluster-scoped because nodes are cluster-scoped and pods are listed
+# across all namespaces. Read-only by design: KubeGazer observes the
+# cluster, it never changes it.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "kubegazer.fullname" . }}
+  labels:
+    {{- include "kubegazer.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+{{- end }}

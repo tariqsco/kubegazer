@@ -1,0 +1,11 @@
+apiVersion: v2
+name: kubegazer
+description: Lightweight Kubernetes cluster observability - node and pod summaries and pod logs over a JSON API.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/tariqsco/kubegazer
+sources:
+  - https://github.com/tariqsco/kubegazer
+maintainers:
+  - name: Tariq Scott

@@ -1,0 +1,11 @@
+KubeGazer is installed in namespace {{ .Release.Namespace }}.
+
+Reach the API with a port-forward:
+
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "kubegazer.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+
+Then:
+
+  curl localhost:{{ .Values.service.port }}/healthz
+  curl localhost:{{ .Values.service.port }}/api/v1/nodes
+  curl localhost:{{ .Values.service.port }}/api/v1/pods
