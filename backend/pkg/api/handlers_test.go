@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -143,5 +144,19 @@ func TestHandleHealthz(t *testing.T) {
 	rec := get(t, testServer(), "/healthz")
 	if rec.Body.String() != `{"status":"ok"}` {
 		t.Errorf("body = %q, want status ok", rec.Body.String())
+	}
+}
+
+func TestServesFrontend(t *testing.T) {
+	s := testServer()
+	for _, path := range []string{"/", "/app.js", "/style.css"} {
+		rec := get(t, s, path)
+		if rec.Body.Len() == 0 {
+			t.Errorf("GET %s returned an empty body", path)
+		}
+	}
+	rec := get(t, s, "/")
+	if !strings.Contains(rec.Body.String(), "KubeGazer") {
+		t.Errorf("index page does not mention KubeGazer: %s", rec.Body.String()[:200])
 	}
 }

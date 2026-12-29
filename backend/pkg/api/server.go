@@ -10,12 +10,21 @@ package api
 
 import (
 	"context"
+	"embed"
+	"io/fs"
 	"log"
 	"net/http"
 	"time"
 
 	"k8s.io/client-go/kubernetes"
 )
+
+// The frontend is embedded in the binary and served from the same port
+// as the API. One artifact to deploy, and no CORS to configure because
+// the page and the API share an origin.
+//
+//go:embed static
+var staticFiles embed.FS
 
 type Server struct {
 	clientset kubernetes.Interface
@@ -36,6 +45,16 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/v1/nodes", s.handleListNodes)
 	s.mux.HandleFunc("GET /api/v1/pods", s.handleListPods)
 	s.mux.HandleFunc("GET /api/v1/pods/{namespace}/{name}/logs", s.handlePodLogs)
+
+	// Everything else is the frontend. The API patterns above are more
+	// specific, so they win over this catch-all.
+	staticRoot, err := fs.Sub(staticFiles, "static")
+	if err != nil {
+		// The embed path is fixed at compile time; this cannot fail in
+		// practice, and a server without its UI should not start.
+		panic(err)
+	}
+	s.mux.Handle("GET /", http.FileServerFS(staticRoot))
 }
 
 func (s *Server) Run(ctx context.Context, addr string) error {

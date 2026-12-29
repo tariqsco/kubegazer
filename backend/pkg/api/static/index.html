@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KubeGazer</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="eye" aria-hidden="true">&#128065;</span>
+    <h1>KubeGazer</h1>
+    <span id="cluster-status" class="cluster-status">connecting...</span>
+  </div>
+  <div class="controls">
+    <label class="auto-refresh">
+      <input type="checkbox" id="auto-refresh" checked>
+      Auto-refresh 10s
+    </label>
+    <button id="refresh" type="button">Refresh</button>
+    <span id="last-updated" class="last-updated"></span>
+  </div>
+</header>
+
+<div id="error-banner" class="error-banner" hidden></div>
+
+<main>
+  <section aria-labelledby="nodes-heading">
+    <h2 id="nodes-heading">Nodes <span id="nodes-count" class="count"></span></h2>
+    <div id="nodes" class="node-grid"></div>
+    <p id="nodes-empty" class="empty" hidden>No nodes reported.</p>
+  </section>
+
+  <section aria-labelledby="pods-heading">
+    <h2 id="pods-heading">Pods <span id="pods-count" class="count"></span></h2>
+    <div class="pod-filters">
+      <input type="search" id="pod-search" placeholder="Filter by name, namespace, image, node...">
+      <select id="namespace-filter" aria-label="Namespace">
+        <option value="">All namespaces</option>
+      </select>
+      <label class="unhealthy-first">
+        <input type="checkbox" id="unhealthy-first" checked>
+        Unhealthy first
+      </label>
+    </div>
+    <div class="table-wrap">
+      <table id="pods-table">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Pod</th>
+            <th>Namespace</th>
+            <th>Restarts</th>
+            <th>Images</th>
+            <th>Node</th>
+            <th>Age</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="pods-body"></tbody>
+      </table>
+    </div>
+    <p id="pods-empty" class="empty" hidden>No pods match.</p>
+  </section>
+</main>
+
+<div id="logs-overlay" class="logs-overlay" hidden>
+  <div class="logs-panel" role="dialog" aria-modal="true" aria-labelledby="logs-title">
+    <div class="logs-header">
+      <h3 id="logs-title">Logs</h3>
+      <button id="logs-close" type="button" aria-label="Close logs">&times;</button>
+    </div>
+    <div class="logs-controls">
+      <label>
+        Container
+        <select id="logs-container"></select>
+      </label>
+      <label>
+        Lines
+        <select id="logs-tail">
+          <option value="100">100</option>
+          <option value="500" selected>500</option>
+          <option value="1000">1000</option>
+          <option value="5000">5000</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="logs-previous"> Previous instance</label>
+      <label><input type="checkbox" id="logs-timestamps"> Timestamps</label>
+      <button id="logs-refresh" type="button">Reload</button>
+    </div>
+    <pre id="logs-body" class="logs-body">Loading...</pre>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
