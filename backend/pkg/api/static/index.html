@@ -63,6 +63,27 @@
     </div>
     <p id="pods-empty" class="empty" hidden>No pods match.</p>
   </section>
+
+  <section aria-labelledby="events-heading">
+    <h2 id="events-heading">Events <span id="events-count" class="count"></span></h2>
+    <div class="table-wrap">
+      <table id="events-table">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Reason</th>
+            <th>Object</th>
+            <th>Namespace</th>
+            <th>Message</th>
+            <th>Count</th>
+            <th>Last seen</th>
+          </tr>
+        </thead>
+        <tbody id="events-body"></tbody>
+      </table>
+    </div>
+    <p id="events-empty" class="empty" hidden>No events.</p>
+  </section>
 </main>
 
 <div id="logs-overlay" class="logs-overlay" hidden>

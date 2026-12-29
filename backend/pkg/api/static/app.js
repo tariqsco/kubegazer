@@ -7,6 +7,7 @@
 const state = {
   nodes: [],
   pods: [],
+  events: [],
   logsPod: null,
   timer: null,
 };
@@ -164,6 +165,29 @@ function renderPods() {
   }
 }
 
+function renderEvents() {
+  const body = $("events-body");
+  body.replaceChildren();
+  $("events-count").textContent = state.events.length ? "(" + state.events.length + ")" : "";
+  $("events-empty").hidden = state.events.length > 0;
+
+  for (const event of state.events) {
+    const row = el("tr");
+    const typeCell = el("td");
+    const badgeEl = el("span", "badge " + (event.type === "Warning" ? "red" : "grey"), event.type);
+    typeCell.append(badgeEl);
+    row.append(typeCell);
+    row.append(el("td", "mono", event.reason));
+    row.append(el("td", "mono", event.involvedKind + "/" + event.involvedName));
+    row.append(el("td", "mono", event.namespace));
+    row.append(el("td", "", event.message));
+    row.append(el("td", "mono", String(event.count || 1)));
+    const ageMs = Date.now() - new Date(event.lastSeen).getTime();
+    row.append(el("td", "mono", formatAge(ageMs * 1e6) + " ago"));
+    body.append(row);
+  }
+}
+
 function renderNamespaceFilter() {
   const select = $("namespace-filter");
   const current = select.value;
@@ -204,16 +228,19 @@ async function fetchJSON(path) {
 
 async function refresh() {
   try {
-    const [nodes, pods] = await Promise.all([
+    const [nodes, pods, events] = await Promise.all([
       fetchJSON("/api/v1/nodes"),
       fetchJSON("/api/v1/pods"),
+      fetchJSON("/api/v1/events?limit=50"),
     ]);
     state.nodes = nodes || [];
     state.pods = pods || [];
+    state.events = events || [];
     showError("");
     renderNodes();
     renderNamespaceFilter();
     renderPods();
+    renderEvents();
     $("last-updated").textContent = "updated " + new Date().toLocaleTimeString();
   } catch (err) {
     showError(String(err.message || err));
