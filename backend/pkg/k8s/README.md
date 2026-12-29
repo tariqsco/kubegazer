@@ -100,6 +100,7 @@ capacity for v0.1 was a deliberate choice, not an oversight.
 | `Status` | See "Pod status" below |
 | `Restarts` | Total restart count across all containers, including init containers |
 | `Images` | Image of each main container. Init container images are excluded on purpose, they would clog the UI |
+| `Containers` | Name of each main container, parallel to `Images`. The UI uses these for the log viewer's container picker |
 | `Node` | Name of the node the pod is scheduled on (`Spec.NodeName`) |
 | `Age` | `time.Duration` since the pod was created, computed at translation time |
 

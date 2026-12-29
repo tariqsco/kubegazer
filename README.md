@@ -14,7 +14,8 @@ Pod status surfaces the container waiting reason (CrashLoopBackOff,
 ImagePullBackOff, ContainerCreating, ...) instead of the bare pod phase,
 so a crashing pod says why it is crashing.
 
-Not built yet: the browser UI.
+The browser UI is served by the same binary at `/`: node cards, a
+filterable pod table with unhealthy pods first, and a log viewer per pod.
 
 ## Architecture
 
@@ -42,6 +43,9 @@ Design notes:
   An informer cache is a planned v0.2 refactor, not missing code.
 - **Stdlib HTTP.** `net/http` with the Go 1.22+ `ServeMux` method patterns,
   graceful shutdown on SIGINT/SIGTERM. No web framework.
+- **Embedded frontend.** Vanilla HTML/CSS/JS under
+  `backend/pkg/api/static/`, embedded with `go:embed` and served from the
+  same port as the API. No build step, no separate static host, no CORS.
 - **Both deployment modes, one binary.** In a cluster it uses its service
   account (in-cluster config); on a laptop it falls back to your
   kubeconfig. The Helm chart grants read-only cluster access: get/list on
@@ -60,6 +64,7 @@ make run        # or: go run ./backend/cmd/kubegazer
 Then:
 
 ```bash
+open http://localhost:8080          # the UI
 curl localhost:8080/api/v1/nodes
 curl localhost:8080/api/v1/pods
 curl "localhost:8080/api/v1/pods?namespace=kube-system"
@@ -116,5 +121,4 @@ make vet
 
 ## Roadmap
 
-- Browser UI served by the same binary
 - Informer-backed cache replacing per-request list calls
