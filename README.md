@@ -15,7 +15,8 @@ ImagePullBackOff, ContainerCreating, ...) instead of the bare pod phase,
 so a crashing pod says why it is crashing.
 
 The browser UI is served by the same binary at `/`: node cards, a
-filterable pod table with unhealthy pods first, and a log viewer per pod.
+filterable pod table with unhealthy pods first, a log viewer per pod,
+and a cluster events feed.
 
 ## Architecture
 
@@ -39,8 +40,10 @@ Design notes:
 - **DTO boundary in `pkg/k8s`.** Nothing above that package touches a raw
   `corev1.Pod` or `corev1.Node`. See
   [backend/pkg/k8s/README.md](backend/pkg/k8s/README.md) for the details.
-- **Polling, not informers (v0.1).** List calls are simple and stateless.
-  An informer cache is a planned v0.2 refactor, not missing code.
+- **Informer cache.** Nodes, pods, and events are listed once at
+  startup and kept current by watches; HTTP reads serve from memory
+  and cost no cluster calls. Pod logs still call the API server
+  directly, because logs are a stream, not state.
 - **Stdlib HTTP.** `net/http` with the Go 1.22+ `ServeMux` method patterns,
   graceful shutdown on SIGINT/SIGTERM. No web framework.
 - **Embedded frontend.** Vanilla HTML/CSS/JS under
@@ -48,8 +51,8 @@ Design notes:
   same port as the API. No build step, no separate static host, no CORS.
 - **Both deployment modes, one binary.** In a cluster it uses its service
   account (in-cluster config); on a laptop it falls back to your
-  kubeconfig. The Helm chart grants read-only cluster access: get/list on
-  nodes and pods, get on pods/log, nothing else.
+  kubeconfig. The Helm chart grants read-only cluster access: get/list/watch on
+  nodes, pods, and events, get on pods/log, nothing else.
 
 ## Running it
 
@@ -80,6 +83,7 @@ curl "localhost:8080/api/v1/pods/kube-system/<pod-name>/logs?tailLines=100"
 | `GET /api/v1/pods` | All pods across all namespaces: status, restarts, images, node, age |
 | `GET /api/v1/pods?namespace=<ns>` | Pods in one namespace |
 | `GET /api/v1/pods/{namespace}/{name}/logs` | Pod logs as plain text. Query: `container`, `tailLines` (default 500, max 10000), `previous`, `timestamps` |
+| `GET /api/v1/events` | Cluster events, most recent first. Query: `namespace`, `limit` (default 50, max 500) |
 
 Example pod summary:
 
@@ -121,4 +125,3 @@ make vet
 
 ## Roadmap
 
-- Informer-backed cache replacing per-request list calls

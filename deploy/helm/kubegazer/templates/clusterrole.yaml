@@ -9,9 +9,10 @@ metadata:
   labels:
     {{- include "kubegazer.labels" . | nindent 4 }}
 rules:
+  # watch is for the informer cache: list once, then stream changes.
   - apiGroups: [""]
-    resources: ["nodes", "pods"]
-    verbs: ["get", "list"]
+    resources: ["nodes", "pods", "events"]
+    verbs: ["get", "list", "watch"]
   - apiGroups: [""]
     resources: ["pods/log"]
     verbs: ["get"]
