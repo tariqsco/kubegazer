@@ -134,8 +134,8 @@ func TestToPodSummaryRestartsAndImages(t *testing.T) {
 				{Image: "init:1.0", RestartCount: 2},
 			},
 			ContainerStatuses: []corev1.ContainerStatus{
-				{Image: "billing:1.4", RestartCount: 7},
-				{Image: "sidecar:0.9", RestartCount: 1},
+				{Name: "billing", Image: "billing:1.4", RestartCount: 7},
+				{Name: "sidecar", Image: "sidecar:0.9", RestartCount: 1},
 			},
 		},
 	}
@@ -147,6 +147,9 @@ func TestToPodSummaryRestartsAndImages(t *testing.T) {
 	}
 	if len(got.Images) != 2 || got.Images[0] != "billing:1.4" || got.Images[1] != "sidecar:0.9" {
 		t.Errorf("Images = %v, want main container images only", got.Images)
+	}
+	if len(got.Containers) != 2 || got.Containers[0] != "billing" || got.Containers[1] != "sidecar" {
+		t.Errorf("Containers = %v, want main container names", got.Containers)
 	}
 	if got.Node != "node-3" {
 		t.Errorf("Node = %q, want node-3", got.Node)

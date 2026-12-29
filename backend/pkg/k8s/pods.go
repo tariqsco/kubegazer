@@ -19,13 +19,16 @@ import (
 )
 
 type PodSummary struct {
-	Name      string        `json:"name"`
-	Namespace string        `json:"namespace"`
-	Status    string        `json:"status"`
-	Restarts  int32         `json:"restarts"`
-	Images    []string      `json:"images"`
-	Node      string        `json:"node"`
-	Age       time.Duration `json:"age"` // nanoseconds on the wire
+	Name      string   `json:"name"`
+	Namespace string   `json:"namespace"`
+	Status    string   `json:"status"`
+	Restarts  int32    `json:"restarts"`
+	Images    []string `json:"images"`
+	// Containers holds main container names, parallel to Images. The UI
+	// needs names to offer a container picker for multi-container logs.
+	Containers []string      `json:"containers"`
+	Node       string        `json:"node"`
+	Age        time.Duration `json:"age"` // nanoseconds on the wire
 }
 
 // ListPods returns a PodSummary per pod. namespace == "" lists cluster-wide
@@ -75,11 +78,13 @@ func toPodSummary(pod corev1.Pod) PodSummary {
 
 	var restarts int32
 	var images []string
+	var containers []string
 
 	// Decision #2: Include init container restarts as well
 	for _, containerStatus := range pod.Status.ContainerStatuses {
 		restarts += containerStatus.RestartCount
 		images = append(images, containerStatus.Image)
+		containers = append(containers, containerStatus.Name)
 	}
 
 	for _, initStatus := range pod.Status.InitContainerStatuses {
@@ -88,12 +93,13 @@ func toPodSummary(pod corev1.Pod) PodSummary {
 	}
 
 	return PodSummary{
-		Name:      pod.Name,
-		Namespace: pod.Namespace,
-		Status:    status,
-		Node:      pod.Spec.NodeName,
-		Age:       time.Since(pod.CreationTimestamp.Time),
-		Restarts:  restarts,
-		Images:    images,
+		Name:       pod.Name,
+		Namespace:  pod.Namespace,
+		Status:     status,
+		Node:       pod.Spec.NodeName,
+		Age:        time.Since(pod.CreationTimestamp.Time),
+		Restarts:   restarts,
+		Images:     images,
+		Containers: containers,
 	}
 }
