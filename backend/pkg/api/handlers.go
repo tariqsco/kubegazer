@@ -33,8 +33,11 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_, _ = w.Write(body)
 }
 
+// List handlers read from the informer cache, not the API server:
+// the watch keeps the cache current, so a dashboard refresh costs
+// no cluster calls.
 func (s *Server) handleListNodes(w http.ResponseWriter, r *http.Request) {
-	nodes, err := k8s.ListNodes(r.Context(), s.clientset)
+	nodes, err := s.cache.Nodes()
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -46,7 +49,7 @@ func (s *Server) handleListNodes(w http.ResponseWriter, r *http.Request) {
 // parameter scopes the list to one namespace; empty means all namespaces.
 func (s *Server) handleListPods(w http.ResponseWriter, r *http.Request) {
 	namespace := r.URL.Query().Get("namespace")
-	pods, err := k8s.ListPods(r.Context(), s.clientset, namespace)
+	pods, err := s.cache.Pods(namespace)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
@@ -113,4 +116,26 @@ func parseLogOptions(r *http.Request) (k8s.LogOptions, error) {
 // a cluster blip restarts every KubeGazer pod at once.
 func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// handleListEvents serves GET /api/v1/events, most recent first. The
+// optional ?namespace= scopes to one namespace; ?limit= caps the page
+// size (default 50, max 500).
+func (s *Server) handleListEvents(w http.ResponseWriter, r *http.Request) {
+	namespace := r.URL.Query().Get("namespace")
+	limit := 0
+	if raw := r.URL.Query().Get("limit"); raw != "" {
+		parsed, err := strconv.Atoi(raw)
+		if err != nil || parsed < 0 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "limit must be a non-negative integer"})
+			return
+		}
+		limit = parsed
+	}
+	events, err := s.cache.Events(namespace, limit)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, events)
 }

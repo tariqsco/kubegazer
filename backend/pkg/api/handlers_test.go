@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -49,7 +50,22 @@ func testServer() *Server {
 		ObjectMeta: metav1.ObjectMeta{Name: "coredns-xyz", Namespace: "kube-system"},
 		Status:     corev1.PodStatus{Phase: corev1.PodRunning},
 	}
-	return NewServer(fake.NewSimpleClientset(node, billing, dns))
+	backoff := &corev1.Event{
+		ObjectMeta:     metav1.ObjectMeta{Name: "billing-backoff", Namespace: "prod"},
+		Type:           corev1.EventTypeWarning,
+		Reason:         "BackOff",
+		Message:        "Back-off restarting failed container",
+		InvolvedObject: corev1.ObjectReference{Kind: "Pod", Name: "billing-abc"},
+		Count:          7,
+	}
+	clientset := fake.NewSimpleClientset(node, billing, dns, backoff)
+	cache := k8s.NewCache(clientset)
+	// The informers run for the life of the test binary; syncing here
+	// is what makes list reads deterministic.
+	if err := cache.Start(context.Background()); err != nil {
+		panic(err)
+	}
+	return NewServer(clientset, cache)
 }
 
 func get(t *testing.T, s *Server, path string) *httptest.ResponseRecorder {
@@ -158,5 +174,30 @@ func TestServesFrontend(t *testing.T) {
 	rec := get(t, s, "/")
 	if !strings.Contains(rec.Body.String(), "KubeGazer") {
 		t.Errorf("index page does not mention KubeGazer: %s", rec.Body.String()[:200])
+	}
+}
+
+func TestHandleListEvents(t *testing.T) {
+	rec := get(t, testServer(), "/api/v1/events?namespace=prod")
+
+	var events []k8s.EventSummary
+	if err := json.Unmarshal(rec.Body.Bytes(), &events); err != nil {
+		t.Fatalf("decode events: %v", err)
+	}
+	if len(events) != 1 {
+		t.Fatalf("got %d events, want 1", len(events))
+	}
+	if events[0].Reason != "BackOff" || events[0].Type != "Warning" || events[0].InvolvedName != "billing-abc" {
+		t.Errorf("unexpected event summary: %+v", events[0])
+	}
+}
+
+func TestHandleListEventsBadLimit(t *testing.T) {
+	s := testServer()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/events?limit=banana", nil)
+	rec := httptest.NewRecorder()
+	s.mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Errorf("GET events?limit=banana = %d, want 400", rec.Code)
 	}
 }

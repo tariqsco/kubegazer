@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/tariqsco/kubegazer/backend/pkg/k8s"
 	"k8s.io/client-go/kubernetes"
 )
 
@@ -27,13 +28,17 @@ import (
 var staticFiles embed.FS
 
 type Server struct {
+	// clientset is for calls the cache cannot answer (pod logs).
+	// List reads come from the informer cache.
 	clientset kubernetes.Interface
+	cache     *k8s.Cache
 	mux       *http.ServeMux
 }
 
-func NewServer(clientset kubernetes.Interface) *Server {
+func NewServer(clientset kubernetes.Interface, cache *k8s.Cache) *Server {
 	s := &Server{
 		clientset: clientset,
+		cache:     cache,
 		mux:       http.NewServeMux(),
 	}
 	s.routes()
@@ -45,6 +50,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/v1/nodes", s.handleListNodes)
 	s.mux.HandleFunc("GET /api/v1/pods", s.handleListPods)
 	s.mux.HandleFunc("GET /api/v1/pods/{namespace}/{name}/logs", s.handlePodLogs)
+	s.mux.HandleFunc("GET /api/v1/events", s.handleListEvents)
 
 	// Everything else is the frontend. The API patterns above are more
 	// specific, so they win over this catch-all.

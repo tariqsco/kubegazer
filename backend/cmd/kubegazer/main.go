@@ -38,7 +38,16 @@ func main() {
 	// Run blocks until ctx is cancelled (Ctrl-C / SIGTERM) and then
 	// shuts the HTTP server down gracefully, so there is no separate
 	// wait on ctx.Done() here.
-	srv := api.NewServer(clientset)
+	cache := k8s.NewCache(clientset)
+	syncCtx, cancel := context.WithTimeout(ctx, k8s.SyncTimeout)
+	if err := cache.Start(syncCtx); err != nil {
+		cancel()
+		log.Fatalf("informer cache sync: %v", err)
+	}
+	cancel()
+	log.Println("informer cache synced (nodes, pods, events)")
+
+	srv := api.NewServer(clientset, cache)
 	if err := srv.Run(ctx, ":8080"); err != nil {
 		log.Fatalf("server: %v", err)
 	}
