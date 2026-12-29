@@ -10,12 +10,9 @@
 package k8s
 
 import (
-	"context"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/kubernetes"
 )
 
 type PodSummary struct {
@@ -29,20 +26,6 @@ type PodSummary struct {
 	Containers []string      `json:"containers"`
 	Node       string        `json:"node"`
 	Age        time.Duration `json:"age"` // nanoseconds on the wire
-}
-
-// ListPods returns a PodSummary per pod. namespace == "" lists cluster-wide
-func ListPods(ctx context.Context, clientset kubernetes.Interface, namespace string) ([]PodSummary, error) {
-	list, err := clientset.CoreV1().Pods(namespace).List(ctx, metav1.ListOptions{})
-	if err != nil {
-		return nil, err
-	}
-
-	summaries := make([]PodSummary, 0, len(list.Items))
-	for _, pod := range list.Items {
-		summaries = append(summaries, toPodSummary(pod))
-	}
-	return summaries, nil
 }
 
 // getPodStatus reports the most specific status available for a pod.
